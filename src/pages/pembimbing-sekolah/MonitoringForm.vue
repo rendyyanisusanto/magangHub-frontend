@@ -1,0 +1,150 @@
+<template>
+  <AppLayout>
+    <div class="pb-24">
+      <!-- Header -->
+      <div class="flex items-center gap-4 mb-6 sticky top-0 bg-gray-50 z-20 py-2">
+        <button 
+          @click="router.back()" 
+          class="w-10 h-10 bg-white rounded-xl shadow-sm border border-gray-200 flex items-center justify-center text-gray-600 hover:text-primary-600 hover:border-primary-200 transition-all active:scale-95"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+        </button>
+        <h2 class="text-2xl font-bold text-gray-800">Buat Monitoring</h2>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 relative overflow-hidden">
+        <!-- Shine effect top -->
+        <div class="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-primary-50 to-transparent rounded-bl-full opacity-50 pointer-events-none"></div>
+
+        <form @submit.prevent="handleSubmit" class="relative z-10 space-y-6">
+          <!-- Student Selection -->
+          <div>
+            <label class="block text-sm font-bold text-gray-700 mb-2 ml-1">
+              Pilih Siswa <span class="text-red-500">*</span>
+            </label>
+            <select
+              v-model="form.siswa_id"
+              class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+              required
+            >
+              <option value="">-- Pilih Siswa --</option>
+              <option v-for="student in students" :key="student.id" :value="student.id">
+                {{ student.name }} - {{ student.class }}
+              </option>
+            </select>
+            <p v-if="errors.siswa_id" class="mt-1 text-sm text-red-600 ml-1">{{ errors.siswa_id }}</p>
+          </div>
+
+          <!-- Date Input -->
+          <AppInput
+            v-model="form.tanggal"
+            type="date"
+            label="Tanggal"
+            required
+            :error="errors.tanggal"
+          >
+            <template #icon>
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </template>
+          </AppInput>
+
+          <!-- Notes -->
+          <div>
+            <label class="block text-sm font-bold text-gray-700 mb-2 ml-1">
+              Catatan Monitoring <span class="text-red-500">*</span>
+            </label>
+            <textarea
+              v-model="form.catatan"
+              rows="6"
+              class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all resize-none"
+              placeholder="Tulis catatan monitoring untuk siswa..."
+              required
+            ></textarea>
+            <p v-if="errors.catatan" class="mt-1 text-sm text-red-600 ml-1">{{ errors.catatan }}</p>
+          </div>
+
+          <div v-if="errors.general" class="p-4 bg-red-50 border border-red-100 rounded-xl flex items-start">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500 mr-2 mt-0.5 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+            </svg>
+            <p class="text-sm text-red-600 font-medium">{{ errors.general }}</p>
+          </div>
+
+          <div class="pt-4">
+            <button
+              type="submit"
+              class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-blue-500/30 transition-all active:scale-95 flex items-center justify-center gap-2"
+              :disabled="loading"
+            >
+              <svg v-if="loading" class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <span>{{ loading ? 'Menyimpan...' : 'Simpan Monitoring' }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </AppLayout>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { bukuMonitoringService } from '../../services/buku-monitoring.service';
+import { studentsService } from '../../services/students.service';
+import AppLayout from '../../layouts/AppLayout.vue';
+import AppInput from '../../components/AppInput.vue';
+
+const router = useRouter();
+
+const form = ref({
+  siswa_id: '',
+  tanggal: new Date().toISOString().split('T')[0],
+  catatan: ''
+});
+
+const students = ref([]);
+const errors = ref({});
+const loading = ref(false);
+
+async function handleSubmit() {
+  errors.value = {};
+  
+  if (!form.value.siswa_id) errors.value.siswa_id = 'Pilih siswa terlebih dahulu';
+  if (!form.value.catatan.trim()) errors.value.catatan = 'Catatan tidak boleh kosong';
+  
+  if (Object.keys(errors.value).length > 0) return;
+
+  loading.value = true;
+
+  try {
+    await bukuMonitoringService.createMonitoring(form.value);
+    router.push('/pembimbing-sekolah/monitoring');
+  } catch (error) {
+    console.error('Error creating monitoring:', error);
+    const errorMsg = error.response?.data?.message || 'Gagal menyimpan monitoring';
+    errors.value.general = errorMsg;
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function loadStudents() {
+  try {
+    const response = await studentsService.getMyStudents();
+    students.value = response.data || [];
+  } catch (error) {
+    console.error('Error loading students:', error);
+  }
+}
+
+onMounted(() => {
+  loadStudents();
+});
+</script>
